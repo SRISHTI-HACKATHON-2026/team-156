@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>EcoVoice — Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+/* ── TOKENS ─────────────────────────────────────────────────────────────── */
+:root{
+  --g:#00E5A0;--gd:#00B87D;--gdim:rgba(0,229,160,.1);--gglow:rgba(0,229,160,.22);
+  --amb:#FFB830;--adim:rgba(255,184,48,.12);
+  --red:#FF4F4F;--rdim:rgba(255,79,79,.12);
+  --bl:#5B9FFF;--pu:#A77BFF;
+  --bg:#080D0B;--bg2:#0E1510;--bg3:#141C17;--bg4:#1A231E;
+  --brd:rgba(0,229,160,.13);--brd2:rgba(255,255,255,.06);
+  --tx:#DFF0E8;--tx2:#7DA898;--tx3:#3E5A50;
+  --mono:'IBM Plex Mono',monospace;--sans:'Syne',sans-serif;
+  --r:10px;--rl:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--tx);font-family:var(--sans);font-size:14px;line-height:1.5;overflow-x:hidden}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:var(--brd);border-radius:4px}
+input,button{font-family:var(--sans)}
+
+/* ══════════════════════════════════════════════════════════
+   LOGIN
+══════════════════════════════════════════════════════════ */
+#login-screen{
+  position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;
+  background:var(--bg);
+}
+.login-bg{
+  position:absolute;inset:0;overflow:hidden;
+}
+.login-bg::before{
+  content:'';position:absolute;width:600px;height:600px;
+  background:radial-gradient(circle,rgba(0,229,160,.08) 0%,transparent 70%);
+  top:50%;left:50%;transform:translate(-50%,-50%);
+  animation:breathe 4s ease-in-out infinite;
+}
+.login-bg::after{
+  content:'';position:absolute;inset:0;
+  background-image:
+    linear-gradient(var(--brd2) 1px,transparent 1px),
+    linear-gradient(90deg,var(--brd2) 1px,transparent 1px);
+  background-size:48px 48px;
+  mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,black,transparent);
+}
+@keyframes breathe{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.8}50%{transform:translate(-50%,-50%) scale(1.2);opacity:1}}
+
+.login-card{
+  position:relative;z-index:1;width:380px;
+  background:var(--bg2);border:1px solid var(--brd);border-radius:20px;
+  padding:40px 36px;box-shadow:0 0 60px var(--gglow),0 0 0 1px var(--brd);
+  animation:slideUp .5s cubic-bezier(.16,1,.3,1);
+}
+@keyframes slideUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+
+.login-logo{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:8px}
+.login-logo-icon{width:36px;height:36px}
+.login-logo-text{font-size:22px;font-weight:800;color:var(--g);letter-spacing:-.5px}
+.login-sub{text-align:center;font-size:12px;color:var(--tx3);margin-bottom:32px;font-family:var(--mono);letter-spacing:.06em}
+
+.login-field{margin-bottom:16px}
+.login-label{font-size:11px;font-weight:600;color:var(--tx3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px;display:block}
+.login-input{
+  width:100%;background:var(--bg3);border:1px solid var(--brd2);border-radius:var(--r);
+  padding:11px 14px;font-size:14px;color:var(--tx);font-family:var(--sans);
+  transition:border-color .2s,box-shadow .2s;outline:none;
+}
+.login-input:focus{border-color:var(--brd);box-shadow:0 0 0 3px var(--gdim)}
+.login-err{color:var(--red);font-size:12px;font-family:var(--mono);margin-top:10px;text-align:center;min-height:18px;opacity:0;transition:opacity .2s}
+.login-err.show{opacity:1}
+.login-btn{
+  width:100%;margin-top:8px;padding:13px;border-radius:var(--r);border:none;
+  background:var(--g);color:#000;font-size:14px;font-weight:700;cursor:pointer;
+  transition:all .2s;letter-spacing:.02em;
+}
+.login-btn:hover{background:var(--gd);box-shadow:0 0 20px var(--gglow)}
+.login-btn:active{transform:scale(.98)}
+.login-hint{text-align:center;font-size:11px;color:var(--tx3);font-family:var(--mono);margin-top:20px}
+.login-hint span{color:var(--tx2)}
+
+/* ══════════════════════════════════════════════════════════
+   NAV
+══════════════════════════════════════════════════════════ */
+#app{display:none}
+.nav{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 28px;border-bottom:1px solid var(--brd2);
+  position:sticky;top:0;z-index:100;
+  background:rgba(8,13,11,.92);backdrop-filter:blur(20px);
+}
+.nav-logo{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:800;color:var(--g);letter-spacing:-.3px}
+.nav-tabs{display:flex;gap:3px}
+.nav-tab{padding:7px 14px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;color:var(--tx2);transition:all .2s;border:none;background:transparent;letter-spacing:.02em}
+.nav-tab:hover{color:var(--tx);background:var(--bg3)}
+.nav-tab.active{background:var(--gdim);color:var(--g);border:1px solid var(--brd)}
+.nav-right{display:flex;align-items:center;gap:12px}
+.nav-badge{background:var(--g);color:#000;font-size:10px;font-weight:700;padding:1px 6px;border-radius:20px;margin-left:5px}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--g);animation:pulse 1.8s ease-in-out infinite;display:inline-block;margin-right:5px}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.logout-btn{padding:6px 14px;border-radius:8px;border:1px solid var(--brd2);background:transparent;color:var(--tx2);font-size:12px;font-weight:600;cursor:pointer;transition:all .2s}
+.logout-btn:hover{border-color:var(--red);color:var(--red)}
+.user-chip{font-size:11px;color:var(--tx3);font-family:var(--mono);background:var(--bg3);padding:4px 10px;border-radius:20px;border:1px solid var(--brd2)}
+
+/* ══════════════════════════════════════════════════════════
+   LAYOUT
+══════════════════════════════════════════════════════════ */
+.page{display:none;padding:24px 28px;max-width:1180px;margin:0 auto;animation:fadeIn .22s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.section-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:22px}
+.section-head h1{font-size:20px;font-weight:800;letter-spacing:-.3px}
+.section-head p{font-size:12px;color:var(--tx2);margin-top:3px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.card{background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--rl);padding:18px 22px;margin-bottom:14px}
+.card:last-child{margin-bottom:0}
+.card-title{font-size:10px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.12em;margin-bottom:14px}
+
+/* METRIC */
+.metric{background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--r);padding:16px 18px;position:relative;overflow:hidden}
+.metric::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:2px 2px 0 0}
+.metric.g::after{background:var(--g)}.metric.a::after{background:var(--amb)}.metric.b::after{background:var(--bl)}.metric.p::after{background:var(--pu)}
+.m-label{font-size:10px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px}
+.m-val{font-size:30px;font-weight:800;line-height:1;margin-bottom:3px;letter-spacing:-.5px}
+.m-val.g{color:var(--g)}.m-val.a{color:var(--amb)}.m-val.b{color:var(--bl)}.m-val.p{color:var(--pu)}
+.m-sub{font-size:11px;color:var(--tx2)}
+.tu{color:var(--g)}.td{color:var(--red)}
+
+/* ZONE BARS */
+.zrow{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.zrow:last-child{margin-bottom:0}
+.zname{font-size:11px;color:var(--tx2);width:68px;flex-shrink:0}
+.ztrack{flex:1;height:5px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.zfill{height:100%;border-radius:3px;transition:width .8s cubic-bezier(.16,1,.3,1)}
+.zscore{font-size:12px;font-weight:700;width:30px;text-align:right;flex-shrink:0}
+.pill{font-size:9px;font-weight:700;padding:2px 7px;border-radius:20px;letter-spacing:.04em;flex-shrink:0}
+.pg{background:var(--gdim);color:var(--g)}.pa{background:var(--adim);color:var(--amb)}.pr{background:var(--rdim);color:var(--red)}
+.ztrend{font-size:10px;width:26px;flex-shrink:0;text-align:right}
+
+/* BUTTONS */
+.btn{padding:8px 16px;border-radius:8px;font-family:var(--sans);font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;border:none;letter-spacing:.02em}
+.btn-g{background:var(--g);color:#000}.btn-g:hover{background:var(--gd);box-shadow:0 0 16px var(--gglow)}
+.btn-o{background:transparent;border:1px solid var(--brd);color:var(--g)}.btn-o:hover{background:var(--gdim)}
+
+/* CODE */
+.code{background:var(--bg);border:1px solid var(--brd2);border-radius:var(--r);padding:14px;font-family:var(--mono);font-size:11px;color:#A8C7B0;line-height:1.8;overflow-x:auto;white-space:pre}
+.ck{color:#79B8FF}.cv{color:var(--amb)}.cs{color:var(--g)}.cc{color:var(--tx3)}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--bg3);border:1px solid var(--g);border-radius:var(--r);padding:11px 18px;font-size:12px;color:var(--g);z-index:9999;opacity:0;transform:translateY(12px);transition:all .28s;pointer-events:none;font-family:var(--mono)}
+.toast.show{opacity:1;transform:none}
+
+/* ══════════════════════════════════════════════════════════
+   REPORT LOG — special styles
+══════════════════════════════════════════════════════════ */
+.log-table{width:100%;border-collapse:collapse}
+.log-table th{font-size:10px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.1em;padding:8px 12px;text-align:left;border-bottom:1px solid var(--brd2)}
+.log-row{border-bottom:1px solid var(--brd2);transition:background .15s;animation:rowIn .25s ease}
+@keyframes rowIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.log-row:hover{background:var(--bg3)}
+.log-row:last-child{border-bottom:none}
+.log-td{padding:10px 12px;font-size:12px}
+.sev-badge{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;letter-spacing:.04em}
+.sev-emergency{background:rgba(255,79,79,.15);color:var(--red);border:1px solid rgba(255,79,79,.3)}
+.sev-moderate{background:rgba(255,184,48,.15);color:var(--amb);border:1px solid rgba(255,184,48,.3)}
+.sev-minor{background:rgba(0,229,160,.12);color:var(--g);border:1px solid rgba(0,229,160,.25)}
+.status-btn{border:none;border-radius:6px;padding:4px 12px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--sans);letter-spacing:.04em;transition:all .15s}
+.status-pending{background:var(--adim);color:var(--amb);border:1px solid rgba(255,184,48,.3)}
+.status-pending:hover{background:rgba(255,184,48,.25)}
+.status-resolved{background:var(--gdim);color:var(--g);border:1px solid var(--brd);cursor:default}
+
+/* ══════════════════════════════════════════════════════════
+   IVR PHONE
+══════════════════════════════════════════════════════════ */
+.phone-wrap{display:flex;justify-content:center}
+.phone{
+  width:270px;background:var(--bg3);border:1px solid var(--brd);border-radius:22px;
+  padding:18px;box-shadow:0 0 40px var(--gglow);
+}
+.phone-hdr{text-align:center;margin-bottom:12px}
+.phone-num{font-family:var(--mono);font-size:10px;color:var(--tx3)}
+.phone-name{font-size:12px;font-weight:700;color:var(--g);margin-top:2px}
+.phone-screen{
+  background:var(--bg);border:1px solid var(--brd2);border-radius:10px;
+  min-height:96px;padding:12px;font-size:11px;color:var(--tx);line-height:1.7;
+  margin-bottom:14px;font-family:var(--mono);white-space:pre-wrap;
+}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.key{
+  background:var(--bg4);border:1px solid var(--brd2);border-radius:9px;
+  padding:12px 4px;text-align:center;cursor:pointer;transition:all .14s;
+  color:var(--tx);user-select:none;
+}
+.key:hover{background:var(--bg3);border-color:var(--brd);color:var(--g)}
+.key:active{transform:scale(.93)}
+.knum{font-size:16px;font-weight:700;line-height:1;display:block}
+.ksub{font-size:8px;color:var(--tx3);margin-top:2px;display:block}
+.key-wide{grid-column:span 3;padding:9px;font-size:11px;font-family:var(--mono);color:var(--tx2)}
+
+/* MIC button */
+.mic-row{display:flex;justify-content:center;margin-bottom:12px}
+.mic-btn{
+  display:flex;align-items:center;gap:8px;
+  background:var(--bg4);border:1px solid var(--brd2);border-radius:30px;
+  padding:9px 20px;cursor:pointer;font-size:12px;font-weight:600;color:var(--tx2);
+  transition:all .2s;font-family:var(--sans);
+}
+.mic-btn:hover{border-color:var(--brd);color:var(--g)}
+.mic-btn.listening{background:var(--rdim);border-color:var(--red);color:var(--red);animation:micPulse 1s ease-in-out infinite}
+@keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,79,79,.4)}50%{box-shadow:0 0 0 8px rgba(255,79,79,0)}}
+.mic-icon{width:14px;height:14px;flex-shrink:0}
+
+/* sim panel */
+.sim-box{background:var(--bg);border:1px solid var(--brd2);border-radius:var(--r);padding:13px 15px;font-family:var(--mono);font-size:11px;color:var(--tx2);line-height:1.9;min-height:72px}
+
+/* ══════════════════════════════════════════════════════════
+   FORMULA / CALC
+══════════════════════════════════════════════════════════ */
+.formula{background:var(--bg);border:1px solid var(--brd2);border-radius:var(--r);padding:14px;font-family:var(--mono);font-size:11px;color:var(--g);text-align:center;margin-bottom:12px;line-height:1.6}
+input[type=range]{width:100%;accent-color:var(--g)}
+
+/* NUDGE */
+.nudge{border-radius:var(--r);padding:13px 15px;margin-bottom:10px;border-left:3px solid;font-size:12px;line-height:1.7}
+.ng{background:var(--gdim);border-color:var(--g)}
+.na{background:var(--adim);border-color:var(--amb)}
+.nr{background:var(--rdim);border-color:var(--red)}
+.nudge-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px}
+.ng .nudge-lbl{color:var(--g)}.na .nudge-lbl{color:var(--amb)}.nr .nudge-lbl{color:var(--red)}
+.nudge-msg{color:var(--tx);font-family:var(--mono);font-size:11px}
+
+/* SMS */
+.sms-device{background:var(--bg3);border:1px solid var(--brd2);border-radius:12px;padding:14px;margin-bottom:10px}
+.sms-hdr{font-size:10px;color:var(--tx3);margin-bottom:8px;display:flex;align-items:center;gap:5px}
+.sms-bubble{background:var(--bg4);border-radius:10px;border-bottom-left-radius:2px;padding:11px 13px;font-size:11px;line-height:1.7;color:var(--tx);font-family:var(--mono)}
+
+/* ARCH NODES */
+.arch-node{background:var(--bg3);border:1px solid var(--brd2);border-radius:var(--r);padding:14px;text-align:center;transition:border-color .2s}
+.arch-node:hover{border-color:var(--brd)}
+.arch-icon{font-size:22px;margin-bottom:6px}
+.arch-ttl{font-size:12px;font-weight:700;margin-bottom:2px}
+.arch-sub{font-size:10px;color:var(--tx3)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:600;padding:3px 10px;border-radius:20px;border:1px solid var(--brd2);color:var(--tx2);margin:3px;background:var(--bg3)}
+
+/* SCORE RING */
+.ring-wrap{display:flex;align-items:center;justify-content:center;gap:28px;padding:14px 0}
+.ring-rel{position:relative;width:110px;height:110px;flex-shrink:0}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-num{font-size:28px;font-weight:800;color:var(--g);letter-spacing:-.5px;line-height:1}
+.ring-lbl{font-size:9px;color:var(--tx3);margin-top:1px}
+
+/* ENDPOINT CARDS */
+.ep{background:var(--bg);border:1px solid var(--brd2);border-radius:8px;padding:12px}
+.ep-method{font-size:9px;font-family:var(--mono);margin-bottom:3px;font-weight:700}
+.ep-path{font-size:11px;font-family:var(--mono);color:var(--tx);margin-bottom:3px}
+.ep-desc{font-size:10px;color:var(--tx3)}
+</style>
+</head>
+<body>
+
+<!-- ══════════════ LOGIN ══════════════ -->
+<div id="login-screen">
+  <div class="login-bg"></div>
+  <div class="login-card">
+    <div class="login-logo">
+      <svg class="login-logo-icon" viewBox="0 0 36 36" fill="none">
+        <circle cx="18" cy="18" r="17" stroke="#00E5A0" stroke-width="1.5"/>
+        <path d="M10 24c0-5 4-9 8-9s8 4 8 9" stroke="#00E5A0" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M18 15V9M14 11l4-2 4 2" stroke="#00E5A0" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <span class="login-logo-text">EcoVoice</span>
+    </div>
+    <div class="login-sub">ADMIN PORTAL · COMMUNITY RESOURCE TRACKER</div>
+    <div class="login-field">
+      <label class="login-label" for="uname">Username</label>
+      <input id="uname" class="login-input" type="text" placeholder="Enter username" autocomplete="off"/>
+    </div>
+    <div class="login-field">
+      <label class="login-label" for="upass">Password</label>
+      <input id="upass" class="login-input" type="password" placeholder="Enter password"
+        onkeydown="if(event.key==='Enter')doLogin()"/>
+    </div>
+    <div class="login-err" id="lerr">Incorrect username or password.</div>
+    <button class="login-btn" onclick="doLogin()">Sign In →</button>
+
+  </div>
+</div>
+
+<!-- ══════════════ APP ══════════════ -->
+<div id="app">
+<nav class="nav">
+  <div class="nav-logo">
+    <svg width="24" height="24" viewBox="0 0 36 36" fill="none">
+      <circle cx="18" cy="18" r="17" stroke="#00E5A0" stroke-width="1.5"/>
+      <path d="M10 24c0-5 4-9 8-9s8 4 8 9" stroke="#00E5A0" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M18 15V9M14 11l4-2 4 2" stroke="#00E5A0" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+    EcoVoice
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('dashboard',this)"><span class="live-dot"></span>Dashboard</button>
+    <button class="nav-tab" onclick="showPage('ivr',this)">IVR Simulator</button>
+    <button class="nav-tab" onclick="showPage('backend',this)">Backend Logic</button>
+    <button class="nav-tab" onclick="showPage('sms',this)">SMS & Nudges</button>
+    <button class="nav-tab" onclick="showPage('arch',this)">Architecture</button>
+    <button class="nav-tab" onclick="showPage('log',this)">Report Log <span class="nav-badge" id="log-badge">23</span></button>
+  </div>
+  <div class="nav-right">
+    <span class="user-chip">👤 usha</span>
+    <button class="logout-btn" onclick="doLogout()">Logout</button>
+  </div>
+</nav>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════ DASHBOARD ══════════════ -->
+<div class="page active" id="page-dashboard">
+  <div class="section-head">
+    <div><h1>Community Eco Dashboard</h1><p><span class="live-dot"></span>Live · Sector 4, Dharavi</p></div>
+    <button class="btn btn-g" onclick="simulateNewReport()">+ Simulate Report</button>
+  </div>
+  <div class="grid4">
+    <div class="metric g"><div class="m-label">Eco Score</div><div class="m-val g" id="d-score">74</div><div class="m-sub tu" id="d-trend">↑ +5 vs yesterday</div></div>
+    <div class="metric a"><div class="m-label">Reports Today</div><div class="m-val a" id="d-reports">23</div><div class="m-sub" style="color:var(--tx2)">5 zones</div></div>
+    <div class="metric b"><div class="m-label">Resolved</div><div class="m-val b" id="d-resolved">17</div><div class="m-sub tu">74% rate</div></div>
+    <div class="metric p"><div class="m-label">Reporters</div><div class="m-val p">41</div><div class="m-sub" style="color:var(--tx2)">this week</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Zone Eco Scores</div>
+      <div id="zone-bars"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Report Breakdown</div>
+      <div style="position:relative;height:170px"><canvas id="cat-chart"></canvas></div>
+      <div style="display:flex;gap:14px;margin-top:10px;flex-wrap:wrap">
+        <span style="display:flex;align-items:center;gap:5px;font-size:10px;color:var(--tx2)"><span style="width:9px;height:9px;border-radius:2px;background:var(--g);display:inline-block"></span>Water 48%</span>
+        <span style="display:flex;align-items:center;gap:5px;font-size:10px;color:var(--tx2)"><span style="width:9px;height:9px;border-radius:2px;background:var(--pu);display:inline-block"></span>Electricity 30%</span>
+        <span style="display:flex;align-items:center;gap:5px;font-size:10px;color:var(--tx2)"><span style="width:9px;height:9px;border-radius:2px;background:var(--amb);display:inline-block"></span>Garbage 22%</span>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">7-Day Eco Score Trend</div>
+    <div style="position:relative;height:170px"><canvas id="trend-chart"></canvas></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Severity Distribution</div>
+      <div style="position:relative;height:130px"><canvas id="sev-chart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Community Score</div>
+      <div class="ring-wrap">
+        <div class="ring-rel">
+          <svg width="110" height="110" viewBox="0 0 110 110" style="transform:rotate(-90deg)">
+            <circle cx="55" cy="55" r="46" fill="none" stroke="var(--bg4)" stroke-width="9"/>
+            <circle cx="55" cy="55" r="46" fill="none" stroke="var(--g)" stroke-width="9" stroke-linecap="round"
+              stroke-dasharray="289" stroke-dashoffset="75"/>
+          </svg>
+          <div class="ring-center"><div class="ring-num">74</div><div class="ring-lbl">/ 100</div></div>
+        </div>
+        <div style="font-size:12px;color:var(--tx2);line-height:2">
+          <div><span style="color:var(--tx3);font-size:10px">Top Zone&nbsp;</span><span style="color:var(--g);font-weight:700">A-1 · 88</span></div>
+          <div><span style="color:var(--tx3);font-size:10px">Weakest&nbsp;</span><span style="color:var(--red);font-weight:700">C-1 · 45</span></div>
+          <div><span style="color:var(--tx3);font-size:10px">Zones&nbsp;&nbsp;&nbsp;&nbsp;</span><span style="font-weight:700">5 active</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ IVR SIMULATOR ══════════════ -->
+<div class="page" id="page-ivr">
+  <div class="section-head">
+    <div><h1>IVR Simulator</h1><p>Press keys or use your voice to report community issues</p></div>
+  </div>
+  <div class="grid2" style="align-items:start">
+    <div class="card">
+      <div class="card-title">Feature Phone · EcoVoice Hotline</div>
+      <div class="phone-wrap">
+        <div class="phone">
+          <div class="phone-hdr">
+            <div class="phone-num">0800-ECO-1234</div>
+            <div class="phone-name"><span class="live-dot"></span>EcoVoice Active</div>
+          </div>
+
+          <!-- MIC -->
+          <div class="mic-row">
+            <button class="mic-btn" id="mic-btn" onclick="toggleMic()">
+              <svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="2" width="6" height="12" rx="3"/>
+                <path d="M5 10a7 7 0 0014 0M12 19v3M8 22h8"/>
+              </svg>
+              <span id="mic-label">Tap to speak</span>
+            </button>
+          </div>
+          <div id="voice-status" style="text-align:center;font-size:10px;color:var(--tx3);font-family:var(--mono);margin-bottom:10px;min-height:14px"></div>
+
+          <div class="phone-screen" id="ivr-screen">Welcome to EcoVoice.
+Press a number to report:
+
+1 → Water waste
+2 → Electricity problem
+3 → Garbage / Rubbish
+
+Then choose severity.</div>
+          <div class="keypad">
+            <div class="key" onclick="ivrPress('1')"><span class="knum">1</span><span class="ksub">Water</span></div>
+            <div class="key" onclick="ivrPress('2')"><span class="knum">2</span><span class="ksub">Electric</span></div>
+            <div class="key" onclick="ivrPress('3')"><span class="knum">3</span><span class="ksub">Garbage</span></div>
+            <div class="key" onclick="ivrPress('low')"><span class="knum" style="font-size:12px">LOW</span><span class="ksub">Severity</span></div>
+            <div class="key" onclick="ivrPress('med')"><span class="knum" style="font-size:12px">MED</span><span class="ksub">Severity</span></div>
+            <div class="key" onclick="ivrPress('high')"><span class="knum" style="font-size:12px">HIGH</span><span class="ksub">Severity</span></div>
+            <div class="key key-wide" onclick="ivrReset()"># Reset / New Call</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-title">Backend Processing · Real-time</div>
+        <div class="sim-box" id="backend-out">Waiting for keypress or voice input...</div>
+      </div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-title">Google Sheets Entry (simulated)</div>
+        <div class="code" id="sheets-row"><span class="cc">// Row will appear here after reporting</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Voice Command Guide</div>
+        <div style="font-size:11px;color:var(--tx2);line-height:1.9;font-family:var(--mono)">
+          <div style="color:var(--tx3);font-size:9px;margin-bottom:5px">── SAY THESE PHRASES ──</div>
+          "water is low" → category 1, severity LOW<br>
+          "water is high" → category 1, severity HIGH<br>
+          "electricity medium" → category 2, severity MED<br>
+          "garbage is high" → category 3, severity HIGH<br>
+          "electricity emergency" → category 2, HIGH<br>
+          "water problem" → category 1, MED (default)<br>
+          <div style="color:var(--tx3);font-size:9px;margin-top:8px">── KEYWORDS DETECTED ──</div>
+          Categories: water, electricity, light, garbage, trash<br>
+          Severity: low/minor, medium/moderate, high/emergency
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ BACKEND LOGIC ══════════════ -->
+<div class="page" id="page-backend">
+  <div class="section-head"><div><h1>Backend Logic</h1><p>Eco Score engine · database schema · API endpoints</p></div></div>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Eco Score Formula</div>
+      <div class="formula">score = 50 + (resolved/total × 30) + min(reports×2,20) − ((avgSev−1)×10)</div>
+      <div style="font-size:11px;color:var(--tx2);line-height:2">
+        <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--brd2)"><span>Base score</span><span style="color:var(--g);font-family:var(--mono)">50 pts</span></div>
+        <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--brd2)"><span>Resolution bonus</span><span style="color:var(--g);font-family:var(--mono)">+30 pts</span></div>
+        <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--brd2)"><span>Participation bonus</span><span style="color:var(--g);font-family:var(--mono)">+20 pts</span></div>
+        <div style="display:flex;justify-content:space-between;padding:5px 0"><span>Severity penalty</span><span style="color:var(--red);font-family:var(--mono)">−20 pts</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Live Score Calculator</div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div><div style="font-size:10px;color:var(--tx3);margin-bottom:5px">Total reports: <span id="cr-v">8</span></div><input type="range" min="1" max="30" value="8" id="cr" oninput="updateCalc()"/></div>
+        <div><div style="font-size:10px;color:var(--tx3);margin-bottom:5px">Resolved: <span id="cv-v">6</span></div><input type="range" min="0" max="30" value="6" id="cv" oninput="updateCalc()"/></div>
+        <div><div style="font-size:10px;color:var(--tx3);margin-bottom:5px">Avg severity: <span id="cs-v">1.5</span></div><input type="range" min="1" max="3" step="0.1" value="1.5" id="cs" oninput="updateCalc()"/></div>
+        <div style="background:var(--bg);border:1px solid var(--brd);border-radius:var(--r);padding:14px;text-align:center">
+          <div style="font-size:10px;color:var(--tx3);margin-bottom:3px">Calculated Score</div>
+          <div style="font-size:40px;font-weight:800;color:var(--g);letter-spacing:-.5px" id="calc-result">72</div>
+          <div style="font-size:10px;color:var(--tx3)" id="calc-status">Good</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Reports Collection Schema</div>
+      <div class="code">{
+  <span class="ck">"reportId"</span>: <span class="cs">"r_2024_001"</span>,
+  <span class="ck">"phone"</span>: <span class="cs">"sha256_hash"</span>,
+  <span class="ck">"zone"</span>: <span class="cs">"A2"</span>,
+  <span class="ck">"category"</span>: <span class="cs">"water"</span>,
+  <span class="ck">"severity"</span>: <span class="cv">2</span>,
+  <span class="ck">"timestamp"</span>: <span class="cs">"2024-01-15T08:30Z"</span>,
+  <span class="ck">"resolved"</span>: <span class="cv">false</span>
+}</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Eco Scores Collection Schema</div>
+      <div class="code">{
+  <span class="ck">"date"</span>: <span class="cs">"2024-01-15"</span>,
+  <span class="ck">"zone"</span>: <span class="cs">"A2"</span>,
+  <span class="ck">"score"</span>: <span class="cv">74</span>,
+  <span class="ck">"totalReports"</span>: <span class="cv">12</span>,
+  <span class="ck">"resolvedReports"</span>: <span class="cv">9</span>,
+  <span class="ck">"trend"</span>: <span class="cs">"+5"</span>
+}</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">API Endpoints</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+      <div class="ep"><div class="ep-method" style="color:var(--g)">POST</div><div class="ep-path">/ivr</div><div class="ep-desc">Africa's Talking IVR webhook</div></div>
+      <div class="ep"><div class="ep-method" style="color:var(--amb)">POST</div><div class="ep-path">/missed-call</div><div class="ep-desc">Auto-callback trigger</div></div>
+      <div class="ep"><div class="ep-method" style="color:var(--bl)">GET</div><div class="ep-path">/api/dashboard</div><div class="ep-desc">Returns today + 7-day history</div></div>
+      <div class="ep"><div class="ep-method" style="color:var(--g)">GET</div><div class="ep-path">/calculate-score</div><div class="ep-desc">Runs eco score engine</div></div>
+      <div class="ep"><div class="ep-method" style="color:var(--amb)">POST</div><div class="ep-path">/send-daily-summary</div><div class="ep-desc">Triggers SMS broadcast</div></div>
+      <div class="ep"><div class="ep-method" style="color:var(--pu)">POST</div><div class="ep-path">/ai-insights</div><div class="ep-desc">Claude API anomaly detection</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ SMS & NUDGES ══════════════ -->
+<div class="page" id="page-sms">
+  <div class="section-head"><div><h1>SMS & Voice Nudges</h1><p>Daily broadcast and behaviour feedback</p></div></div>
+  <div class="grid2" style="margin-bottom:14px">
+    <div>
+      <div class="card-title" style="margin-bottom:10px">Zone Leader SMS · 8:00 PM Daily</div>
+      <div id="sms-cards"></div>
+    </div>
+    <div>
+      <div class="card-title" style="margin-bottom:10px">Evening Voice Nudge Callbacks</div>
+      <div class="nudge ng"><div class="nudge-lbl">Score ≥ 75 · Champion</div><div class="nudge-msg">"Congratulations! Your area scored 88 out of 100 today. You are an eco champion. Keep it up tomorrow!"</div></div>
+      <div class="nudge na"><div class="nudge-lbl">Score 55–74 · Improving</div><div class="nudge-msg">"Your area scored 74 today — 3 points better than yesterday. One more push and you will be a green zone!"</div></div>
+      <div class="nudge nr"><div class="nudge-lbl">Score &lt; 55 · Needs Work</div><div class="nudge-msg">"Your area scored 45 today and needs help. Please report water or electricity waste tomorrow. Call 0800-ECO-1234 free."</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">AI Anomaly Insight (Claude API)</div>
+    <div style="background:var(--bg);border:1px solid var(--brd);border-radius:var(--r);padding:14px;font-size:12px;color:var(--tx);line-height:1.8">
+      <span style="color:var(--g)">Insight 1:</span> Block C-1 shows a consistent 5-day downward trend in electricity reports — likely a recurring infrastructure failure rather than behavioural, warranting direct maintenance inspection.<br><br>
+      <span style="color:var(--amb)">Insight 2:</span> Block A-1's participation rate jumped 40% this week, correlating with their zone rivalry badge. Replicate this gamification signal in underperforming zones.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ ARCHITECTURE ══════════════ -->
+<div class="page" id="page-arch">
+  <div class="section-head"><div><h1>System Architecture</h1><p>End-to-end: feature phone → eco score → behaviour nudge</p></div></div>
+  <div class="card">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px">
+      <div class="arch-node" style="border-color:var(--brd)"><div class="arch-icon">📞</div><div class="arch-ttl" style="color:var(--g)">INPUT</div><div class="arch-sub">Missed call / IVR keypress / Voice</div></div>
+      <div class="arch-node"><div class="arch-icon" style="font-size:16px">→</div><div class="arch-sub">Africa's Talking webhook</div></div>
+      <div class="arch-node" style="border-color:rgba(91,159,255,.3)"><div class="arch-icon">⚙️</div><div class="arch-ttl" style="color:var(--bl)">PROCESS</div><div class="arch-sub">Node.js + Google Sheets / Firebase</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+      <div class="arch-node" style="border-color:rgba(167,123,255,.3)"><div class="arch-icon">📊</div><div class="arch-ttl" style="color:var(--pu)">OUTPUT</div><div class="arch-sub">Dashboard + SMS + Voice callback</div></div>
+      <div class="arch-node"><div class="arch-icon" style="font-size:16px">↺</div><div class="arch-sub">Feedback loop closes</div></div>
+      <div class="arch-node" style="border-color:rgba(255,184,48,.3)"><div class="arch-icon">🔔</div><div class="arch-ttl" style="color:var(--amb)">NUDGE</div><div class="arch-sub">Behaviour change · Zone rivalry</div></div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Tech Stack</div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px">
+        <span class="chip">Node.js + Express</span><span class="chip">Africa's Talking</span><span class="chip">Google Sheets API</span><span class="chip">Firebase</span><span class="chip">React + Recharts</span><span class="chip">Railway.app</span><span class="chip">Claude API</span><span class="chip">Web Speech API</span>
+      </div>
+      <div style="font-size:11px;color:var(--tx2);margin-top:12px;line-height:1.8">
+        Cost: <span style="color:var(--g);font-weight:700">~$0.02 / user / month</span><br>
+        Requires: No smartphone · No internet for users<br>
+        Works on: Any phone made after 2000
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Judge Pitch Highlights</div>
+      <div style="font-size:11px;color:var(--tx2);line-height:2">
+        <div style="display:flex;gap:7px"><span style="color:var(--g);flex-shrink:0">✓</span><span>Works on a 2005 Nokia — zero smartphone dependency</span></div>
+        <div style="display:flex;gap:7px"><span style="color:var(--g);flex-shrink:0">✓</span><span>Missed call = free reporting — zero cost to reporter</span></div>
+        <div style="display:flex;gap:7px"><span style="color:var(--g);flex-shrink:0">✓</span><span>Voice input via Web Speech API for accessibility</span></div>
+        <div style="display:flex;gap:7px"><span style="color:var(--g);flex-shrink:0">✓</span><span>Zone rivalry drives organic participation growth</span></div>
+        <div style="display:flex;gap:7px"><span style="color:var(--g);flex-shrink:0">✓</span><span>AI anomaly detection separates infra vs behaviour issues</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ REPORT LOG ══════════════ -->
+<div class="page" id="page-log">
+  <div class="section-head">
+    <div><h1>Report Log</h1><p>Sorted: Emergency → Moderate → Minor · Click Pending to resolve</p></div>
+    <button class="btn btn-g" onclick="addRandomReport()">+ Simulate Report</button>
+  </div>
+  <div class="card">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px">
+      <div style="text-align:center;padding:12px;background:var(--bg);border-radius:8px;border:1px solid var(--rdim)"><div style="font-size:22px;font-weight:800;color:var(--red)" id="log-emergency">3</div><div style="font-size:10px;color:var(--tx3)">Emergency</div></div>
+      <div style="text-align:center;padding:12px;background:var(--bg);border-radius:8px;border:1px solid var(--adim)"><div style="font-size:22px;font-weight:800;color:var(--amb)" id="log-moderate">8</div><div style="font-size:10px;color:var(--tx3)">Moderate</div></div>
+      <div style="text-align:center;padding:12px;background:var(--bg);border-radius:8px;border:1px solid var(--gdim)"><div style="font-size:22px;font-weight:800;color:var(--g)" id="log-minor">12</div><div style="font-size:10px;color:var(--tx3)">Minor</div></div>
+    </div>
+    <table class="log-table">
+      <thead>
+        <tr>
+          <th>Time</th><th>Category</th><th>Severity</th><th>Zone</th><th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="report-log-body"></tbody>
+    </table>
+  </div>
+</div>
+
+</div><!-- /app -->
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   DATA
+═══════════════════════════════════════════════════════════ */
+const ZONES=[
+  {id:'A1',name:'Block A-1',score:88,reports:6,resolved:5,trend:'+8'},
+  {id:'A2',name:'Block A-2',score:74,reports:5,resolved:4,trend:'+3'},
+  {id:'B1',name:'Block B-1',score:61,reports:7,resolved:5,trend:'-2'},
+  {id:'B2',name:'Block B-2',score:52,reports:3,resolved:2,trend:'+1'},
+  {id:'C1',name:'Block C-1',score:45,reports:2,resolved:1,trend:'-5'},
+];
+const SEV_ORDER={emergency:0,moderate:1,minor:2};
+
+let reportLog=[
+  {time:'07:12',category:'water',sev:'emergency',zone:'A1',resolved:false},
+  {time:'07:45',category:'garbage',sev:'emergency',zone:'B2',resolved:false},
+  {time:'08:03',category:'electricity',sev:'emergency',zone:'C1',resolved:false},
+  {time:'09:22',category:'water',sev:'moderate',zone:'A2',resolved:false},
+  {time:'10:14',category:'water',sev:'moderate',zone:'B1',resolved:false},
+  {time:'11:05',category:'electricity',sev:'moderate',zone:'A1',resolved:true},
+  {time:'11:47',category:'garbage',sev:'moderate',zone:'B1',resolved:true},
+  {time:'12:30',category:'water',sev:'moderate',zone:'A2',resolved:true},
+  {time:'13:10',category:'electricity',sev:'moderate',zone:'C1',resolved:true},
+  {time:'13:55',category:'water',sev:'moderate',zone:'B2',resolved:true},
+  {time:'14:20',category:'garbage',sev:'moderate',zone:'A1',resolved:true},
+  {time:'14:48',category:'water',sev:'minor',zone:'A2',resolved:false},
+  {time:'15:12',category:'electricity',sev:'minor',zone:'B1',resolved:false},
+  {time:'15:33',category:'garbage',sev:'minor',zone:'C1',resolved:false},
+  {time:'15:50',category:'water',sev:'minor',zone:'A1',resolved:true},
+  {time:'16:05',category:'electricity',sev:'minor',zone:'B2',resolved:true},
+  {time:'16:22',category:'garbage',sev:'minor',zone:'A2',resolved:true},
+  {time:'16:40',category:'water',sev:'minor',zone:'B1',resolved:true},
+  {time:'16:55',category:'electricity',sev:'minor',zone:'C1',resolved:true},
+  {time:'17:10',category:'water',sev:'minor',zone:'A1',resolved:true},
+  {time:'17:25',category:'garbage',sev:'minor',zone:'B2',resolved:true},
+  {time:'17:40',category:'water',sev:'minor',zone:'A2',resolved:true},
+  {time:'17:58',category:'electricity',sev:'minor',zone:'B1',resolved:true},
+];
+const catColor={water:'#00E5A0',electricity:'#A77BFF',garbage:'#FFB830'};
+
+/* ═══════════════════════════════════════════════════════════
+   LOGIN
+═══════════════════════════════════════════════════════════ */
+function doLogin(){
+  const u=document.getElementById('uname').value.trim();
+  const p=document.getElementById('upass').value;
+  const err=document.getElementById('lerr');
+  if(u==='usha'&&p==='1234'){
+    document.getElementById('login-screen').style.opacity='0';
+    document.getElementById('login-screen').style.transform='scale(1.04)';
+    document.getElementById('login-screen').style.transition='all .4s ease';
+    setTimeout(()=>{
+      document.getElementById('login-screen').style.display='none';
+      document.getElementById('app').style.display='block';
+      initApp();
+    },380);
+  } else {
+    err.classList.add('show');
+    document.getElementById('uname').style.borderColor='var(--red)';
+    document.getElementById('upass').style.borderColor='var(--red)';
+    setTimeout(()=>{
+      err.classList.remove('show');
+      document.getElementById('uname').style.borderColor='';
+      document.getElementById('upass').style.borderColor='';
+    },2500);
+  }
+}
+function doLogout(){
+  document.getElementById('app').style.display='none';
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('login-screen').style.opacity='1';
+  document.getElementById('login-screen').style.transform='none';
+  document.getElementById('uname').value='';
+  document.getElementById('upass').value='';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   NAV
+═══════════════════════════════════════════════════════════ */
+function showPage(name,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  el.classList.add('active');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════════════ */
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   DASHBOARD
+═══════════════════════════════════════════════════════════ */
+function buildZoneBars(){
+  const el=document.getElementById('zone-bars');
+  el.innerHTML=ZONES.map(z=>{
+    const c=z.score>=75?{fill:'#00E5A0',pill:'pg',lbl:'Good'}:z.score>=55?{fill:'#FFB830',pill:'pa',lbl:'OK'}:{fill:'#FF4F4F',pill:'pr',lbl:'Needs work'};
+    const tc=z.trend.startsWith('+')?'tu':z.trend.startsWith('-')?'td':'';
+    return`<div class="zrow">
+      <div class="zname">${z.name}</div>
+      <div class="ztrack"><div class="zfill" style="width:${z.score}%;background:${c.fill}"></div></div>
+      <div class="zscore" style="color:${c.fill}">${z.score}</div>
+      <span class="pill ${c.pill}">${c.lbl}</span>
+      <span class="ztrend ${tc}">${z.trend}</span>
+    </div>`;
+  }).join('');
+}
+
+let chartsBuilt=false;
+function buildCharts(){
+  if(chartsBuilt)return;chartsBuilt=true;
+  new Chart(document.getElementById('cat-chart'),{
+    type:'doughnut',
+    data:{labels:['Water','Electricity','Garbage'],datasets:[{data:[48,30,22],backgroundColor:['#00E5A0','#A77BFF','#FFB830'],borderWidth:0,hoverOffset:5}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{display:false}}}
+  });
+  new Chart(document.getElementById('trend-chart'),{
+    type:'line',
+    data:{
+      labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+      datasets:[{label:'Eco Score',data:[61,65,63,68,71,69,74],borderColor:'#00E5A0',backgroundColor:'rgba(0,229,160,.07)',fill:true,tension:.4,pointRadius:4,pointBackgroundColor:'#00E5A0',pointBorderColor:'#080D0B',pointBorderWidth:2,borderWidth:2}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100,ticks:{color:'#3E5A50',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}},x:{ticks:{color:'#3E5A50',font:{size:10}},grid:{display:false}}}}
+  });
+  new Chart(document.getElementById('sev-chart'),{
+    type:'bar',
+    data:{labels:['Minor','Moderate','Emergency'],datasets:[{data:[12,8,3],backgroundColor:['rgba(0,229,160,.7)','rgba(255,184,48,.7)','rgba(255,79,79,.7)'],borderRadius:5,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{color:'#3E5A50',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}},x:{ticks:{color:'#3E5A50',font:{size:10}},grid:{display:false}}}}
+  });
+}
+
+function simulateNewReport(){
+  const cats=['water','electricity','garbage'];
+  const sevs=['minor','moderate','emergency'];
+  const zones=['A1','A2','B1','B2','C1'];
+  const now=new Date();
+  const t=`${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+  const cat=cats[Math.floor(Math.random()*3)];
+  const sev=sevs[Math.floor(Math.random()*3)];
+  const z=zones[Math.floor(Math.random()*5)];
+  reportLog.push({time:t,category:cat,sev,zone:z,resolved:false});
+  updateBadge();
+  renderLog();
+  showToast(`📍 New ${cat} (${sev}) report — Zone ${z}`);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   IVR
+═══════════════════════════════════════════════════════════ */
+let ivrState='idle',ivrCat='',ivrSev='';
+const catMap={'1':'water','2':'electricity','3':'garbage'};
+const sevMap={low:{n:1,label:'minor'},med:{n:2,label:'moderate'},high:{n:3,label:'emergency'},minor:{n:1,label:'minor'},moderate:{n:2,label:'moderate'},emergency:{n:3,label:'emergency'}};
+
+function ivrPress(key){
+  const screen=document.getElementById('ivr-screen');
+  const back=document.getElementById('backend-out');
+  const sheet=document.getElementById('sheets-row');
+
+  if(key==='1'||key==='2'||key==='3'){
+    ivrState='category';ivrCat=catMap[key];
+    screen.textContent=`Category: ${ivrCat.toUpperCase()}\n\nNow press severity:\n\nLOW  → Minor issue\nMED  → Moderate problem\nHIGH → Emergency`;
+    back.innerHTML=`<span style="color:#3E5A50">DTMF received: ${key}</span>\n<span style="color:var(--g)">→ category: "${ivrCat}"</span>\nAwaiting severity...`;
+    sheet.innerHTML=`<span class="cc">// Category parsed, waiting for severity...</span>`;
+  } else if((key==='low'||key==='med'||key==='high')&&ivrState==='category'){
+    ivrSev=key;
+    const s=sevMap[key];
+    ivrState='done';
+    const ts=new Date().toISOString();
+    screen.textContent=`✓ Report Confirmed!\n\nCategory : ${ivrCat}\nSeverity : ${s.label}\n\nEco score updates tonight.\nWe will call you back.\n\nGoodbye.`;
+    back.innerHTML=`<span style="color:var(--g)">✓ Report saved to Google Sheets</span>\n<span style="color:#3E5A50">Eco score recalc queued → 8PM</span>\n<span style="color:#3E5A50">Voice nudge callback scheduled</span>`;
+    sheet.innerHTML=`<span class="cc">// New row appended to sheet:</span>\n[\n  <span class="cs">"${ts}"</span>,\n  <span class="cs">"+254700****XX"</span>,\n  <span class="cs">"A2"</span>,\n  <span class="cs">"${ivrCat}"</span>,\n  <span class="cv">${s.n}</span>,\n  <span class="cs">"pending"</span>\n]`;
+    const now=new Date();
+    const t=`${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+    reportLog.push({time:t,category:ivrCat,sev:s.label,zone:'A2',resolved:false});
+    updateBadge();renderLog();
+    showToast(`✓ ${ivrCat} (${s.label}) reported via IVR`);
+  } else if(ivrState==='idle'&&(key==='low'||key==='med'||key==='high')){
+    screen.textContent=`Please select a category first:\n\n1 → Water waste\n2 → Electricity problem\n3 → Garbage`;
+  }
+}
+function ivrReset(){
+  ivrState='idle';ivrCat='';ivrSev='';
+  document.getElementById('ivr-screen').textContent='Welcome to EcoVoice.\nPress a number to report:\n\n1 → Water waste\n2 → Electricity problem\n3 → Garbage / Rubbish\n\nThen choose severity.';
+  document.getElementById('backend-out').textContent='Waiting for keypress or voice input...';
+  document.getElementById('sheets-row').innerHTML='<span class="cc">// Row will appear here after reporting</span>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   VOICE / MIC
+═══════════════════════════════════════════════════════════ */
+let recognition=null,isListening=false;
+
+function parseVoice(transcript){
+  const t=transcript.toLowerCase();
+  let cat=null,sev='med';
+
+  // Category detection
+  if(t.includes('water'))cat='1';
+  else if(t.includes('electricity')||t.includes('electric')||t.includes('light')||t.includes('power'))cat='2';
+  else if(t.includes('garbage')||t.includes('trash')||t.includes('waste')||t.includes('rubbish'))cat='3';
+
+  // Severity detection
+  if(t.includes('low')||t.includes('minor')||t.includes('small')||t.includes('little'))sev='low';
+  else if(t.includes('high')||t.includes('emergency')||t.includes('severe')||t.includes('critical')||t.includes('urgent'))sev='high';
+  else if(t.includes('medium')||t.includes('moderate')||t.includes('mid'))sev='med';
+
+  return{cat,sev};
+}
+
+function toggleMic(){
+  if(!('webkitSpeechRecognition'in window||'SpeechRecognition'in window)){
+    showToast('⚠️ Speech recognition not supported in this browser');
+    return;
+  }
+  if(isListening){
+    recognition&&recognition.stop();
+    setMicState(false);
+    return;
+  }
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  recognition=new SR();
+  recognition.lang='en-US';
+  recognition.interimResults=true;
+  recognition.maxAlternatives=1;
+
+  recognition.onstart=()=>{
+    isListening=true;setMicState(true);
+    document.getElementById('voice-status').textContent='Listening... speak now';
+    document.getElementById('ivr-screen').textContent='🎤 Listening...\n\nSay something like:\n"water is low"\n"electricity emergency"\n"garbage is high"';
+  };
+  recognition.onresult=(e)=>{
+    const interim=Array.from(e.results).map(r=>r[0].transcript).join('');
+    document.getElementById('voice-status').textContent=`Heard: "${interim}"`;
+    if(e.results[e.results.length-1].isFinal){
+      const final=e.results[e.results.length-1][0].transcript;
+      processVoiceInput(final);
+    }
+  };
+  recognition.onerror=(e)=>{
+    setMicState(false);
+    document.getElementById('voice-status').textContent=`Error: ${e.error}`;
+    showToast(`⚠️ Mic error: ${e.error}`);
+  };
+  recognition.onend=()=>setMicState(false);
+  recognition.start();
+}
+
+function setMicState(on){
+  isListening=on;
+  const btn=document.getElementById('mic-btn');
+  const lbl=document.getElementById('mic-label');
+  if(on){btn.classList.add('listening');lbl.textContent='Listening...';}
+  else{btn.classList.remove('listening');lbl.textContent='Tap to speak';document.getElementById('voice-status').textContent='';}
+}
+
+function processVoiceInput(transcript){
+  const{cat,sev}=parseVoice(transcript);
+  const screen=document.getElementById('ivr-screen');
+  const back=document.getElementById('backend-out');
+  const sheet=document.getElementById('sheets-row');
+  const catName=cat?{1:'water',2:'electricity',3:'garbage'}[cat]:null;
+  const sevObj=sevMap[sev]||{n:2,label:'moderate'};
+
+  if(cat){
+    ivrState='done';ivrCat=catName;ivrSev=sev;
+    const ts=new Date().toISOString();
+    screen.textContent=`🎤 Voice Input Detected!\n\n"${transcript}"\n\nCategory : ${catName}\nSeverity : ${sevObj.label}\n\nReport confirmed!\nEco score updates tonight.`;
+    back.innerHTML=`<span style="color:var(--pu)">🎤 Voice recognised: "${transcript}"</span>\n<span style="color:var(--g)">→ category: "${catName}"</span>\n<span style="color:var(--g)">→ severity: ${sevObj.label} (${sevObj.n})</span>\n<span style="color:#3E5A50">✓ Saved to Google Sheets</span>`;
+    sheet.innerHTML=`<span class="cc">// Voice-triggered row appended:</span>\n[\n  <span class="cs">"${ts}"</span>,\n  <span class="cs">"+254700****XX"</span>,\n  <span class="cs">"A2"</span>,\n  <span class="cs">"${catName}"</span>,\n  <span class="cv">${sevObj.n}</span>,\n  <span class="cs">"pending"</span>\n]\n<span class="cc">// Mapped from voice: cat→${cat}, sev→${sevObj.n}</span>`;
+    const now=new Date();
+    const t=`${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+    reportLog.push({time:t,category:catName,sev:sevObj.label,zone:'A2',resolved:false});
+    updateBadge();renderLog();
+    showToast(`🎤 Voice: ${catName} (${sevObj.label}) submitted`);
+  } else {
+    screen.textContent=`🎤 Heard: "${transcript}"\n\nCould not detect category.\n\nPlease say:\n"water", "electricity", or "garbage"\nwith a severity level.`;
+    back.innerHTML=`<span style="color:var(--amb)">⚠️ Voice unclear: "${transcript}"</span>\nRetry or use keypad.`;
+    showToast(`⚠️ Could not parse: "${transcript}"`);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   CALC
+═══════════════════════════════════════════════════════════ */
+function updateCalc(){
+  const r=parseInt(document.getElementById('cr').value);
+  const res=Math.min(parseInt(document.getElementById('cv').value),r);
+  const sev=parseFloat(document.getElementById('cs').value);
+  document.getElementById('cr-v').textContent=r;
+  document.getElementById('cv-v').textContent=res;
+  document.getElementById('cs-v').textContent=sev.toFixed(1);
+  const score=Math.round(Math.min(100,Math.max(0,50+(res/r)*30+Math.min(r*2,20)-((sev-1)*10))));
+  document.getElementById('calc-result').textContent=score;
+  document.getElementById('calc-status').textContent=score>=75?'Good ✓':score>=55?'Improving →':'Needs work ↓';
+  document.getElementById('calc-result').style.color=score>=75?'var(--g)':score>=55?'var(--amb)':'var(--red)';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SMS
+═══════════════════════════════════════════════════════════ */
+function buildSMS(){
+  document.getElementById('sms-cards').innerHTML=ZONES.map(z=>{
+    const c=z.score>=75?{fill:'var(--g)',lbl:'GOOD'}:z.score>=55?{fill:'var(--amb)',lbl:'OK'}:{fill:'var(--red)',lbl:'NEEDS WORK'};
+    const arr=z.score>=75?'▲':z.score>=55?'→':'▼';
+    const tc=z.trend.startsWith('+')?'var(--g)':z.trend.startsWith('-')?'var(--red)':'var(--tx2)';
+    return`<div class="sms-device">
+      <div class="sms-hdr"><span style="color:${c.fill}">●</span>To: ${z.name} Leader</div>
+      <div class="sms-bubble">EcoVoice Daily — ${z.name}\nEco Score: ${z.score}/100 ${arr} <span style="color:${c.fill}">${c.lbl}</span>\nReports: ${z.reports} | Fixed: ${z.resolved}\nTrend: <span style="color:${tc}">${z.trend}</span> vs yesterday\nCall 0800-ECO-1234 free.</div>
+    </div>`;
+  }).join('');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   REPORT LOG — sorted Emergency→Moderate→Minor, pending toggles to resolved (one-way)
+═══════════════════════════════════════════════════════════ */
+function getSorted(){
+  return [...reportLog].sort((a,b)=>SEV_ORDER[a.sev]-SEV_ORDER[b.sev]);
+}
+
+function updateBadge(){
+  const total=reportLog.length;
+  document.getElementById('log-badge').textContent=total;
+  document.getElementById('d-reports').textContent=total;
+  // update severity counts
+  document.getElementById('log-emergency').textContent=reportLog.filter(r=>r.sev==='emergency').length;
+  document.getElementById('log-moderate').textContent=reportLog.filter(r=>r.sev==='moderate').length;
+  document.getElementById('log-minor').textContent=reportLog.filter(r=>r.sev==='minor').length;
+}
+
+function resolveReport(originalIdx){
+  // Find the actual item in reportLog by matching index after sort
+  const sorted=getSorted();
+  const item=sorted[originalIdx];
+  if(!item||item.resolved)return; // already resolved — no toggle back
+  // Find in original array and mark resolved
+  const logIdx=reportLog.findIndex(r=>r===item);
+  if(logIdx>-1){reportLog[logIdx].resolved=true;}
+  const res=reportLog.filter(r=>r.resolved).length;
+  document.getElementById('d-resolved').textContent=res;
+  renderLog();
+  showToast('✓ Marked as resolved');
+}
+
+function renderLog(){
+  const sorted=getSorted();
+  const tbody=document.getElementById('report-log-body');
+  tbody.innerHTML=sorted.map((e,i)=>{
+    const sevClass=`sev-${e.sev}`;
+    const dot=e.category==='water'?'#00E5A0':e.category==='electricity'?'#A77BFF':'#FFB830';
+    const statusBtn=e.resolved
+      ?`<span class="status-btn status-resolved">Resolved</span>`
+      :`<button class="status-btn status-pending" onclick="resolveReport(${i})">Pending</button>`;
+    return`<tr class="log-row">
+      <td class="log-td" style="font-family:var(--mono);color:var(--tx3)">${e.time}</td>
+      <td class="log-td"><span style="display:inline-flex;align-items:center;gap:6px"><span style="width:7px;height:7px;border-radius:50%;background:${dot};display:inline-block;flex-shrink:0"></span>${e.category}</span></td>
+      <td class="log-td"><span class="sev-badge ${sevClass}">${e.sev==='emergency'?'🔴':e.sev==='moderate'?'🟡':'🟢'} ${e.sev}</span></td>
+      <td class="log-td" style="font-family:var(--mono);color:var(--tx3)">Zone ${e.zone}</td>
+      <td class="log-td">${statusBtn}</td>
+    </tr>`;
+  }).join('');
+}
+
+function addRandomReport(){
+  const cats=['water','electricity','garbage'];
+  const sevs=['minor','moderate','emergency'];
+  const zones=['A1','A2','B1','B2','C1'];
+  const now=new Date();
+  const t=`${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+  const cat=cats[Math.floor(Math.random()*3)];
+  const sev=sevs[Math.floor(Math.random()*3)];
+  const z=zones[Math.floor(Math.random()*5)];
+  reportLog.push({time:t,category:cat,sev,zone:z,resolved:false});
+  updateBadge();renderLog();
+  showToast(`📍 New ${cat} (${sev}) — Zone ${z}`);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════════════ */
+function initApp(){
+  buildZoneBars();
+  buildSMS();
+  updateBadge();
+  renderLog();
+  updateCalc();
+  setTimeout(buildCharts,100);
+}
+</script>
+</body>
+</html>
